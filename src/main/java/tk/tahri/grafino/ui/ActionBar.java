@@ -103,10 +103,10 @@ public class ActionBar extends VBox {
         boolean hasDownwardChild = !grafcet.getDownwardLinks(step).isEmpty();
 
         // 1. + Transition en séquence linéaire (T / Entrée)
-        Button addTransBtn = createIconButton(
-                "＋",
+        Button addTransBtn = createGraphicButton(
+                ActionBarIcons.addTransition("#FFFFFF"),
                 hasDownwardChild
-                        ? "Une transition aval existe déjà sous S" + step.getNumber() + " — utilisez ⑂ pour créer une branche en OU"
+                        ? "Une transition aval existe déjà sous S" + step.getNumber() + " — utilisez la divergence en OU (B) pour créer une branche"
                         : "Insérer la transition suivante sous S" + step.getNumber() + " (T ou Entrée)",
                 AppTheme.PRIMARY_TEAL, "#FFFFFF", AppTheme.PRIMARY_TEAL_DARK,
                 hasDownwardChild ? GhostPreviewType.NONE : GhostPreviewType.NEXT_SINGLE,
@@ -115,10 +115,10 @@ public class ActionBar extends VBox {
         addTransBtn.setDisable(hasDownwardChild);
 
         // 2. + Séquence complète (Transition + Étape)
-        Button addSeqBtn = createIconButton(
-                "⚡",
+        Button addSeqBtn = createGraphicButton(
+                ActionBarIcons.addTransitionStepPair(AppTheme.PRIMARY_TEAL_DARK),
                 hasDownwardChild
-                        ? "Une transition aval existe déjà sous S" + step.getNumber() + " — utilisez ⑂ pour ajouter une branche en OU"
+                        ? "Une transition aval existe déjà sous S" + step.getNumber() + " — utilisez la divergence en OU (B) pour ajouter une branche"
                         : "Insérer directement un couple Transition + Étape (Shift + Entrée)",
                 AppTheme.TEAL_LIGHT_BG, AppTheme.PRIMARY_TEAL_DARK, "#B2DFDB",
                 hasDownwardChild ? GhostPreviewType.NONE : GhostPreviewType.NEXT_PAIR,
@@ -127,8 +127,8 @@ public class ActionBar extends VBox {
         addSeqBtn.setDisable(hasDownwardChild);
 
         // 3. Divergence en OU (Branche alternative CEI 60848)
-        Button branchOrBtn = createIconButton(
-                "⑂",
+        Button branchOrBtn = createGraphicButton(
+                ActionBarIcons.divergenceOr("#0369A1"),
                 hasDownwardChild
                         ? "Ajouter une branche alternative supplémentaire à la divergence en OU sous S" + step.getNumber() + " (B)"
                         : "Créer une divergence en OU (2 branches d'aiguillage de séquence) sous S" + step.getNumber() + " (B)",
@@ -139,8 +139,8 @@ public class ActionBar extends VBox {
 
         // 4. Convergence en ET (uniquement avec des étapes issues de branches parallèles compatibles CEI 60848)
         List<Step> candidateSteps = grafcet.findConvergenceCandidateSteps(step);
-        Button convAndBtn = createIconButton(
-                "⫘",
+        Button convAndBtn = createGraphicButton(
+                ActionBarIcons.convergenceAnd("#6D28D9"),
                 candidateSteps.isEmpty()
                         ? "Convergence en ET (nécessite au moins une autre étape parallèle ouverte hors aiguillage OU)"
                         : "Converger en ET : synchroniser S" + step.getNumber() + " avec les autres étapes parallèles ouvertes (C)",
@@ -152,11 +152,12 @@ public class ActionBar extends VBox {
 
         // 5. Statut Étape Initiale (I)
         boolean isInit = step.isInitial();
-        Button initToggleBtn = createIconButton(
-                isInit ? "▣" : "▢",
+        String initColor = isInit ? AppTheme.GREEN_SUCCESS : AppTheme.TEXT_MUTED;
+        Button initToggleBtn = createGraphicButton(
+                ActionBarIcons.toggleInitialStep(initColor, isInit),
                 "Basculer le statut d'étape initiale CEI 60848 (double carré) (I)",
                 isInit ? AppTheme.GREEN_LIGHT_BG : "#F1F5F9",
-                isInit ? AppTheme.GREEN_SUCCESS : AppTheme.TEXT_MUTED,
+                initColor,
                 isInit ? AppTheme.GREEN_BORDER : AppTheme.BORDER_COLOR,
                 GhostPreviewType.NONE,
                 () -> grafcet.toggleInitialStep(step)
@@ -182,10 +183,10 @@ public class ActionBar extends VBox {
         boolean hasDownwardChild = !grafcet.getDownwardLinks(transition).isEmpty();
 
         // 1. + Étape en séquence linéaire (S / Entrée)
-        Button addStepBtn = createIconButton(
-                "＋",
+        Button addStepBtn = createGraphicButton(
+                ActionBarIcons.addStep("#FFFFFF"),
                 hasDownwardChild
-                        ? "Une étape aval existe déjà sous T" + transition.getNumber() + " — utilisez ⇉ pour créer une branche en ET"
+                        ? "Une étape aval existe déjà sous T" + transition.getNumber() + " — utilisez la divergence en ET (B) pour créer une branche"
                         : "Insérer l'étape suivante sous T" + transition.getNumber() + " (S ou Entrée)",
                 AppTheme.PRIMARY_TEAL, "#FFFFFF", AppTheme.PRIMARY_TEAL_DARK,
                 hasDownwardChild ? GhostPreviewType.NONE : GhostPreviewType.NEXT_SINGLE,
@@ -194,10 +195,10 @@ public class ActionBar extends VBox {
         addStepBtn.setDisable(hasDownwardChild);
 
         // 2. + Séquence complète (Étape + Transition)
-        Button addSeqBtn = createIconButton(
-                "⚡",
+        Button addSeqBtn = createGraphicButton(
+                ActionBarIcons.addStepTransitionPair(AppTheme.PRIMARY_TEAL_DARK),
                 hasDownwardChild
-                        ? "Une étape aval existe déjà sous T" + transition.getNumber() + " — utilisez ⇉ pour ajouter une branche en ET"
+                        ? "Une étape aval existe déjà sous T" + transition.getNumber() + " — utilisez la divergence en ET (B) pour ajouter une branche"
                         : "Insérer directement un couple Étape + Transition (Shift + Entrée)",
                 AppTheme.TEAL_LIGHT_BG, AppTheme.PRIMARY_TEAL_DARK, "#B2DFDB",
                 hasDownwardChild ? GhostPreviewType.NONE : GhostPreviewType.NEXT_PAIR,
@@ -206,8 +207,8 @@ public class ActionBar extends VBox {
         addSeqBtn.setDisable(hasDownwardChild);
 
         // 3. Divergence en ET (Branches parallèles CEI 60848)
-        Button branchAndBtn = createIconButton(
-                "⇉",
+        Button branchAndBtn = createGraphicButton(
+                ActionBarIcons.divergenceAnd("#0369A1"),
                 hasDownwardChild
                         ? "Ajouter une branche parallèle supplémentaire à la divergence en ET sous T" + transition.getNumber() + " (B)"
                         : "Créer une divergence en ET (2 branches parallèles simultanées) sous T" + transition.getNumber() + " (B)",
@@ -218,8 +219,8 @@ public class ActionBar extends VBox {
 
         // 4. Convergence en OU (uniquement avec des transitions alternatives compatibles CEI 60848)
         List<Transition> candidateTransitions = grafcet.findConvergenceCandidateTransitions(transition);
-        Button convOrBtn = createIconButton(
-                "⫘",
+        Button convOrBtn = createGraphicButton(
+                ActionBarIcons.convergenceOr("#6D28D9"),
                 candidateTransitions.isEmpty()
                         ? "Convergence en OU (nécessite au moins une autre transition alternative ouverte hors parallélisme ET)"
                         : "Converger en OU : regrouper T" + transition.getNumber() + " avec les autres transitions alternatives (C)",
@@ -232,8 +233,8 @@ public class ActionBar extends VBox {
         // 5. Boucle ascendante vers l'étape initiale S0
         Step targetInit = grafcet.findTargetInitialStep();
         boolean canLoop = targetInit != null && targetInit.getY() + 10 < transition.getY();
-        Button loopBtn = createIconButton(
-                "⮐",
+        Button loopBtn = createGraphicButton(
+                ActionBarIcons.loopBack("#047857"),
                 canLoop
                         ? "Fermer le cycle par une boucle ascendante vers S" + targetInit.getNumber() + " (R)"
                         : "Boucle ascendante vers l'étape initiale (la transition doit être située sous l'étape initiale)",
@@ -268,8 +269,8 @@ public class ActionBar extends VBox {
             List<Step> steps = selected.stream().map(Step.class::cast).toList();
             var errorOpt = grafcet.validateAndConvergence(steps);
             boolean validAndConv = errorOpt.isEmpty();
-            Button convAndBtn = createIconButton(
-                    "⫘",
+            Button convAndBtn = createGraphicButton(
+                    ActionBarIcons.convergenceAnd("#FFFFFF"),
                     validAndConv
                             ? "Converger en ET ces " + count + " étapes vers une transition commune (C)"
                             : errorOpt.get(),
@@ -283,8 +284,8 @@ public class ActionBar extends VBox {
             List<Transition> transitions = selected.stream().map(Transition.class::cast).toList();
             var errorOpt = grafcet.validateOrConvergence(transitions);
             boolean validOrConv = errorOpt.isEmpty();
-            Button convOrBtn = createIconButton(
-                    "⫘",
+            Button convOrBtn = createGraphicButton(
+                    ActionBarIcons.convergenceOr("#FFFFFF"),
                     validOrConv
                             ? "Converger en OU ces " + count + " transitions vers une étape commune (C)"
                             : errorOpt.get(),
@@ -298,8 +299,8 @@ public class ActionBar extends VBox {
             Step targetInit = grafcet.findTargetInitialStep();
             boolean canLoopAny = targetInit != null && transitions.stream().anyMatch(t -> targetInit.getY() + 10 < t.getY());
             if (targetInit != null) {
-                Button loopAllBtn = createIconButton(
-                        "⮐",
+                Button loopAllBtn = createGraphicButton(
+                        ActionBarIcons.loopBack("#047857"),
                         canLoopAny
                                 ? "Reboucler les transitions sélectionnées vers S" + targetInit.getNumber() + " (R)"
                                 : "Aucune transition sélectionnée n'est située sous S" + targetInit.getNumber(),
@@ -314,8 +315,8 @@ public class ActionBar extends VBox {
             }
         }
 
-        Button alignYBtn = createIconButton(
-                "📐",
+        Button alignYBtn = createGraphicButton(
+                ActionBarIcons.alignHorizontalAxis(AppTheme.TEXT_MAIN),
                 "Aligner horizontalement les " + count + " éléments sélectionnés sur le même axe Y",
                 "#F8FAFC", AppTheme.TEXT_MAIN, AppTheme.BORDER_COLOR,
                 GhostPreviewType.NONE,
@@ -334,8 +335,8 @@ public class ActionBar extends VBox {
     private void buildLinkActions(Link link) {
         this.getChildren().add(createContextBadge("🔗", "#F1F5F9", AppTheme.TEXT_MUTED));
 
-        Button insertMidBtn = createIconButton(
-                "➕",
+        Button insertMidBtn = createGraphicButton(
+                ActionBarIcons.insertOnLink("#FFFFFF"),
                 "Ouvrir la liaison et insérer un couple Étape + Transition (Entrée)",
                 AppTheme.PRIMARY_TEAL, "#FFFFFF", AppTheme.PRIMARY_TEAL_DARK,
                 GhostPreviewType.INSERT_ON_LINK,
@@ -355,8 +356,8 @@ public class ActionBar extends VBox {
         this.getChildren().add(createContextBadge("SFC", AppTheme.TEAL_LIGHT_BG, AppTheme.PRIMARY_TEAL_DARK));
 
         // Créer une nouvelle étape initiale (début d'un nouveau diagramme / Grafcet secondaire)
-        Button addInitialStepBtn = createIconButton(
-                "＋",
+        Button addInitialStepBtn = createGraphicButton(
+                ActionBarIcons.newInitialStep("#FFFFFF"),
                 "Créer une nouvelle étape initiale (début d'un nouveau diagramme secondaire)",
                 AppTheme.PRIMARY_TEAL, "#FFFFFF", AppTheme.PRIMARY_TEAL_DARK,
                 GhostPreviewType.NONE,
@@ -400,6 +401,15 @@ public class ActionBar extends VBox {
         sep.setMaxWidth(ICON_BTN_SIZE - 6);
         sep.setPadding(new Insets(2, 0, 2, 0));
         return sep;
+    }
+
+    private Button createGraphicButton(Node graphic, String tooltipText,
+                                       String bgHex, String textHex, String borderHex,
+                                       GhostPreviewType previewType, Runnable action) {
+        Button btn = createIconButton("", tooltipText, bgHex, textHex, borderHex, previewType, action);
+        btn.setGraphic(graphic);
+        btn.setContentDisplay(javafx.scene.control.ContentDisplay.GRAPHIC_ONLY);
+        return btn;
     }
 
     private Button createIconButton(String iconSymbol, String tooltipText,

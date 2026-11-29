@@ -277,3 +277,12 @@
     -fx-padding: 14px 22px 18px 22px;
     -fx-spacing: 10px;
 }
+
+/* =========================================================
+   Infobulles (Tooltip) — taille compacte indépendante du bouton
+   ========================================================= */
+.tooltip {
+    -fx-font-size: 11px;
+    -fx-font-weight: normal;
+    -fx-padding: 5px 8px;
+}

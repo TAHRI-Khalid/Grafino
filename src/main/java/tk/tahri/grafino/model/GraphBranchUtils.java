@@ -22,6 +22,29 @@ public final class GraphBranchUtils {
         return assignBranchesRecursive(elements, 0, branchSets, new boolean[branchSets.size()]);
     }
 
+    /**
+     * Vérifie s'il existe au moins deux éléments distincts dans {@code elements}
+     * pouvant être assignés à deux ensembles distincts de {@code branchSets}.
+     */
+    public static <T> boolean hasPairInDistinctBranches(List<T> elements, List<Set<T>> branchSets) {
+        if (elements == null || elements.size() < 2 || branchSets == null || branchSets.size() < 2) {
+            return false;
+        }
+        for (int i = 0; i < elements.size(); i++) {
+            T first = elements.get(i);
+            for (int j = i + 1; j < elements.size(); j++) {
+                T second = elements.get(j);
+                if (first.equals(second)) {
+                    continue;
+                }
+                if (canAssignDistinctBranches(List.of(first, second), branchSets)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private static <T> boolean assignBranchesRecursive(
             List<T> elements,
             int idx,

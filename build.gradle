@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'tk.tahri'
-version = project.findProperty('appVersion') ?: '1.1.1'
+version = project.findProperty('appVersion') ?: '1.1.2'
 
 repositories {
     mavenLocal()

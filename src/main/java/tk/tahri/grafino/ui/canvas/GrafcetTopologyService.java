@@ -364,24 +364,20 @@ public final class GrafcetTopologyService {
             List<Step> candidateSteps
     ) {
         if (candidateSteps == null || candidateSteps.size() < 2) return false;
-        Set<Step> targetSet = new HashSet<>(candidateSteps);
 
         for (StepAndTransitionCommonBehavior comp : components) {
             if (comp instanceof Step divStep) {
                 List<Link> branchLinks = getDownwardLinks(divStep);
                 if (branchLinks.size() < 2) continue;
 
-                int matchedBranches = 0;
+                List<Set<Step>> branchStepSets = new ArrayList<>();
                 for (Link bLink : branchLinks) {
                     if (bLink.getChildComponent() instanceof Transition startTrans) {
                         if (getDownwardLinks(startTrans).size() > 1) continue;
-                        Set<Step> reachable = collectDownwardStepsWithoutAndDivergence(startTrans);
-                        if (reachable.stream().anyMatch(targetSet::contains)) {
-                            matchedBranches++;
-                        }
+                        branchStepSets.add(collectDownwardStepsWithoutAndDivergence(startTrans));
                     }
                 }
-                if (matchedBranches >= 2) {
+                if (GraphBranchUtils.hasPairInDistinctBranches(candidateSteps, branchStepSets)) {
                     return true;
                 }
             }
@@ -394,23 +390,19 @@ public final class GrafcetTopologyService {
             List<Transition> candidateTransitions
     ) {
         if (candidateTransitions == null || candidateTransitions.size() < 2) return false;
-        Set<Transition> targetSet = new HashSet<>(candidateTransitions);
 
         for (StepAndTransitionCommonBehavior comp : components) {
             if (comp instanceof Transition divTrans) {
                 List<Link> branchLinks = getDownwardLinks(divTrans);
                 if (branchLinks.size() < 2) continue;
 
-                int matchedBranches = 0;
+                List<Set<Transition>> branchTransSets = new ArrayList<>();
                 for (Link bLink : branchLinks) {
                     if (bLink.getChildComponent() instanceof Step startStep) {
-                        Set<Transition> reachable = collectDownwardTransitionsWithoutAndConvergence(startStep);
-                        if (reachable.stream().anyMatch(targetSet::contains)) {
-                            matchedBranches++;
-                        }
+                        branchTransSets.add(collectDownwardTransitionsWithoutAndConvergence(startStep));
                     }
                 }
-                if (matchedBranches >= 2) {
+                if (GraphBranchUtils.hasPairInDistinctBranches(candidateTransitions, branchTransSets)) {
                     return true;
                 }
             }
@@ -518,10 +510,14 @@ public final class GrafcetTopologyService {
             List<Link> nextLinks = getDownwardLinks(t);
             if (nextLinks.size() > 1) continue;
             for (Link l : nextLinks) {
-                if (l.getChildComponent() instanceof Step s && visitedSteps.add(s)) {
-                    for (Link nextTL : getDownwardLinks(s)) {
-                        if (nextTL.getChildComponent() instanceof Transition nextT && visitedTrans.add(nextT)) {
-                            queueTrans.add(nextT);
+                if (l.getChildComponent() instanceof Step s) {
+                    long downParents = s.getLinksFromParents().stream().filter(pl -> !pl.isAscending()).count();
+                    if (downParents > 1) continue;
+                    if (visitedSteps.add(s)) {
+                        for (Link nextTL : getDownwardLinks(s)) {
+                            if (nextTL.getChildComponent() instanceof Transition nextT && visitedTrans.add(nextT)) {
+                                queueTrans.add(nextT);
+                            }
                         }
                     }
                 }

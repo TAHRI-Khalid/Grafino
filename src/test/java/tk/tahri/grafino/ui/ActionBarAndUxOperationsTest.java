@@ -198,10 +198,13 @@ class ActionBarAndUxOperationsTest {
         assertTrue(bar.isVisible(), "La barre verticale gauche doit être visible lorsqu'une étape est sélectionnée");
         assertFalse(bar.getAllActionButtons().isEmpty(), "La barre verticale doit contenir les boutons d'action");
 
-        // Vérifier que tous les boutons utilisent uniquement des icônes courtes
+        // Vérifier que tous les boutons utilisent uniquement des icônes compactes (vectorielles ou symbole court)
         for (var node : bar.getAllActionButtons()) {
             if (node instanceof javafx.scene.control.Button btn) {
-                assertTrue(btn.getText().length() <= 2, "Chaque bouton doit afficher uniquement une icône compacte : " + btn.getText());
+                assertTrue(btn.getGraphic() != null || !btn.getText().isEmpty(),
+                        "Chaque bouton doit afficher une icône vectorielle ou un symbole");
+                assertTrue(btn.getText().length() <= 2,
+                        "Chaque bouton doit afficher uniquement une icône compacte : " + btn.getText());
             }
         }
 
@@ -319,9 +322,9 @@ class ActionBarAndUxOperationsTest {
 
         ActionBar bar = grafcet.getActionBar();
         var buttons = bar.getAllActionButtons();
-        assertEquals(1, buttons.size(), "En mode SFC sans sélection, la barre d'actions ne doit contenir que le bouton ＋");
+        assertEquals(1, buttons.size(), "En mode SFC sans sélection, la barre d'actions ne doit contenir que le bouton d'étape initiale");
         var addBtn = assertInstanceOf(javafx.scene.control.Button.class, buttons.getFirst());
-        assertEquals("＋", addBtn.getText());
+        assertNotNull(addBtn.getGraphic(), "Le bouton de nouvelle étape initiale doit afficher une icône vectorielle");
 
         // Cliquer sur le bouton ＋ crée une nouvelle étape initiale pour un diagramme secondaire
         addBtn.fire();
@@ -475,5 +478,54 @@ class ActionBarAndUxOperationsTest {
         // 6. Raccordement depuis poignée haute (fromBottom = false) : de S1 (haut) vers T2 (bas) -> VALID_LOOP
         var topHandlePreview = grafcet.evaluateManualLinkPreview(s1, new Point2D(t2.getX() + 40, t2.getY() + 20), false);
         assertEquals(Grafcet.PreviewStatus.VALID_LOOP, topHandlePreview.status());
+    }
+
+    @Test
+    @DisplayName("Convergence en ET autorisée après une divergence en OU déjà refermée dans une branche parallèle")
+    void testAndConvergenceAllowedAfterClosedNestedOrBranch() {
+        Grafcet grafcet = new Grafcet();
+        grafcet.createInitialStep();
+        Step s1 = (Step) grafcet.getComponents().getFirst();
+        grafcet.createTransition(s1);
+        Transition t1 = (Transition) s1.getLinksToChildren().getFirst().getChildComponent();
+
+        // Divergence ET : S2 (gauche) et S3 (droite)
+        grafcet.createAndBranch(t1);
+        Step s2 = (Step) t1.getLinksToChildren().get(0).getChildComponent();
+        Step s3 = (Step) t1.getLinksToChildren().get(1).getChildComponent();
+
+        // Branche gauche : S2 -> T2 -> S4 -> T9 -> S10
+        Step s4 = grafcet.createTransitionAndStepPair(s2);
+        Step s10 = grafcet.createTransitionAndStepPair(s4);
+
+        // Branche droite : S3 -> Divergence OU (T4 -> S6 -> T6, T5 -> S8 -> T8) -> Convergence OU -> S9
+        grafcet.createOrBranch(s3);
+        Transition t4 = (Transition) s3.getLinksToChildren().get(0).getChildComponent();
+        Transition t5 = (Transition) s3.getLinksToChildren().get(1).getChildComponent();
+        grafcet.createStep(t4);
+        Step s6 = (Step) t4.getLinksToChildren().getFirst().getChildComponent();
+        grafcet.createTransition(s6);
+        Transition t6 = (Transition) s6.getLinksToChildren().getFirst().getChildComponent();
+
+        grafcet.createStep(t5);
+        Step s8 = (Step) t5.getLinksToChildren().getFirst().getChildComponent();
+        grafcet.createTransition(s8);
+        Transition t8 = (Transition) s8.getLinksToChildren().getFirst().getChildComponent();
+
+        Step s9 = grafcet.createOrConvergence(List.of(t6, t8));
+        assertNotNull(s9, "La convergence en OU vers S9 doit être créée");
+
+        // Convergence en ET entre S10 et S9 : doit être autorisée par la validation graphique et topologique
+        assertTrue(grafcet.validateAndConvergence(List.of(s10, s9)).isEmpty(),
+                "La convergence en ET entre S10 et S9 doit être autorisée après fermeture de la divergence en OU");
+
+        Transition tConv = grafcet.createAndConvergence(List.of(s10, s9));
+        assertNotNull(tConv, "La création de la convergence en ET entre S10 et S9 doit réussir");
+
+        // Boucle de retour vers S1 pour fermer le cycle et vérifier SfcProgram.validate()
+        grafcet.loopBackToStep(tConv, s1);
+        SfcProgram program = grafcet.toProgram("TestNestedOrThenAndConv", List.of());
+        var errors = program.validate().stream().filter(m -> m.isError()).toList();
+        assertTrue(errors.isEmpty(), "Le programme complet ne doit contenir aucune erreur topologique : " + errors);
     }
 }

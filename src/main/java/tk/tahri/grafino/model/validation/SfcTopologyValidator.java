@@ -250,17 +250,15 @@ public final class SfcTopologyValidator {
 
             List<Set<String>> branchReachableSteps = new ArrayList<>();
             for (String startTransId : branchTransIds) {
-                branchReachableSteps.add(collectReachableStepsWithoutAndDivergence(startTransId, downwardFromStep, downwardFromTrans));
+                if (downwardFromTrans.getOrDefault(startTransId, Set.of()).size() > 1) continue;
+                branchReachableSteps.add(collectReachableStepsWithoutAndDivergence(startTransId, downwardFromStep, downwardFromTrans, downwardIntoStep));
             }
 
             for (SfcTransition convTrans : transitions) {
                 Set<String> upSteps = downwardIntoTrans.getOrDefault(convTrans.id(), Set.of());
                 if (upSteps.size() < 2) continue;
 
-                long matchedBranches = branchReachableSteps.stream()
-                        .filter(branchSet -> upSteps.stream().anyMatch(branchSet::contains))
-                        .count();
-                if (matchedBranches >= 2) {
+                if (GraphBranchUtils.hasPairInDistinctBranches(new ArrayList<>(upSteps), branchReachableSteps)) {
                     flaggedConvTransIds.add(convTrans.id());
                     messages.add(SfcValidationMessage.error(
                             convTrans.id(),
@@ -290,10 +288,7 @@ public final class SfcTopologyValidator {
                 Set<String> upTrans = downwardIntoStep.getOrDefault(convStep.id(), Set.of());
                 if (upTrans.size() < 2) continue;
 
-                long matchedBranches = branchReachableTrans.stream()
-                        .filter(branchSet -> upTrans.stream().anyMatch(branchSet::contains))
-                        .count();
-                if (matchedBranches >= 2) {
+                if (GraphBranchUtils.hasPairInDistinctBranches(new ArrayList<>(upTrans), branchReachableTrans)) {
                     flaggedConvStepIds.add(convStep.id());
                     messages.add(SfcValidationMessage.error(
                             convStep.id(),
@@ -427,7 +422,8 @@ public final class SfcTopologyValidator {
     private static Set<String> collectReachableStepsWithoutAndDivergence(
             String startTransId,
             Map<String, Set<String>> downwardFromStep,
-            Map<String, Set<String>> downwardFromTrans
+            Map<String, Set<String>> downwardFromTrans,
+            Map<String, Set<String>> downwardIntoStep
     ) {
         Set<String> visitedSteps = new LinkedHashSet<>();
         Queue<String> queueTrans = new ArrayDeque<>();
@@ -437,7 +433,12 @@ public final class SfcTopologyValidator {
 
         while (!queueTrans.isEmpty()) {
             String tId = queueTrans.poll();
-            for (String sId : downwardFromTrans.getOrDefault(tId, Set.of())) {
+            Set<String> nextSteps = downwardFromTrans.getOrDefault(tId, Set.of());
+            if (nextSteps.size() > 1) continue;
+            for (String sId : nextSteps) {
+                if (downwardIntoStep.getOrDefault(sId, Set.of()).size() > 1) {
+                    continue;
+                }
                 if (visitedSteps.add(sId)) {
                     for (String nextT : downwardFromStep.getOrDefault(sId, Set.of())) {
                         if (visitedTrans.add(nextT)) {
